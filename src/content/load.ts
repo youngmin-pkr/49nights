@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import { Common, More } from "../story/more.ts";
 import { parseStory } from "../story/parse.ts";
 import type { Story } from "../story/parse.ts";
 
@@ -19,7 +20,9 @@ const Game = z.strictObject({
     reunion: z.number().int().min(1).max(100),
     choicePoints: z.array(z.number().int().min(1)).length(3),
   }),
-  commonEpisodes: z.array(z.strictObject({ number: z.number().int().min(1), title: Text })),
+  commonEpisodes: z
+    .array(z.strictObject({ number: z.number().int(), title: Text }))
+    .refine((l) => l.map((e) => e.number).join() === "1,2,10", "1, 2, 10화가 순서대로 있어야 해요"),
 });
 
 const Character = z.strictObject({
@@ -31,7 +34,6 @@ const Character = z.strictObject({
   arc: Text,
   summary: Text,
   line: Text,
-  secondLife: z.array(Text).length(3),
 });
 
 const Ending = z.strictObject({ reunion: Text, companion: Text, farewell: Text });
@@ -54,7 +56,12 @@ export interface Content {
   pictures: { id: string; character: string | null; title: string }[];
   /** 1~10화와 재회 뒤 11~13화 */
   episodes: { id: string; route: string; number: number; title: string }[];
+  album: z.infer<typeof Album>;
+  common: Common;
+  /** 인물 순서대로 3~9화 */
   stories: Story[];
+  /** 인물 순서대로 10화·결말·두 번째 생·일상·연락 */
+  mores: More[];
   unlockables: z.infer<typeof Unlockable>[];
   products: z.infer<typeof Product>[];
 }
@@ -62,9 +69,9 @@ export interface Content {
 /** content/와 story/를 읽어 검사한다. 문제가 있으면 파일별로 모아 한 번에 알려준다. */
 export function loadContent(root = ROOT): Content {
   const errors: string[] = [];
-  function read<T>(name: string, schema: z.ZodType<T>): T {
+  function read<T>(name: string, schema: z.ZodType<T>, folder = "content"): T {
     try {
-      const result = schema.safeParse(parse(readFileSync(join(root, "content", name), "utf8")));
+      const result = schema.safeParse(parse(readFileSync(join(root, folder, name), "utf8")));
       if (result.success) return result.data;
       errors.push(`${name}\n${z.prettifyError(result.error)}`);
     } catch (e) {
@@ -82,11 +89,13 @@ export function loadContent(root = ROOT): Content {
   const album = read("album.yaml", Album);
   const unlockables = read("unlockables.yaml", z.array(Unlockable));
   const products = read("products.yaml", z.array(Product));
+  const common = read("common.yaml", Common, "story");
   stop();
 
   for (const c of characters) if (!endingTitles[c.id]) errors.push(`endings.yaml\n${c.name}의 결말이 없어요`);
   for (const id of Object.keys(endingTitles)) if (!characters.some((c) => c.id === id)) errors.push(`endings.yaml\n없는 인물 ${id}`);
   const names = characters.map((c) => c.name);
+  const mores = characters.map((c) => read(`${c.id}-more.yaml`, More, "story"));
   const stories: Story[] = [];
   for (const c of characters) {
     try {
@@ -109,7 +118,10 @@ export function loadContent(root = ROOT): Content {
   return {
     game,
     characters,
+    album,
+    common,
     stories,
+    mores,
     unlockables,
     products,
     endings: characters.flatMap((c) =>
@@ -123,7 +135,7 @@ export function loadContent(root = ROOT): Content {
       ...game.commonEpisodes.map((e) => ({ id: `common_${pad(e.number)}`, route: "common", ...e })),
       ...characters.flatMap((c, r) => [
         ...stories[r]!.titles.map((title, i) => ({ number: i + 3, title })),
-        ...c.secondLife.map((title, i) => ({ number: i + 11, title })),
+        ...mores[r]!.secondLife.map(({ title }, i) => ({ number: i + 11, title })),
       ].map((e) => ({ id: `${c.id}_${pad(e.number)}`, route: c.id, ...e }))),
     ],
   };

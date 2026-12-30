@@ -8,13 +8,13 @@
 
 | 위치 | 내용 |
 | --- | --- |
-| `story/` | 인물별 3~9화 대본. [대본 작성법](docs/writing-guide.md) |
+| `story/` | 게임의 모든 이야기 글: 인물별 3~9화(`.txt`), 10화 이후와 메시지·전화(`-more.yaml`), 공통 1·2·10화(`common.yaml`). [대본 작성법](docs/writing-guide.md) |
 | `content/` | 인물, 결말, 앨범, 점수 규칙, 상품 (YAML) |
 | `src/story/` | 대본을 읽어 검사하고 게임 HTML에 넣는 코드 |
 | `db/migrations/` | PostgreSQL 구조: 계정, 세이브, 결제, 재화, 운영. [설명](docs/database.md) |
 | `docs/` | [출시 체크리스트](docs/launch-checklist.md) |
 
-**저장소에 없는 것:** 그림과 음성이 들어 있는 원본 게임 `Nights61.html`. 1·2·10화, 두 번째 생, 메시지와 통화의 글도 아직 이 파일 안에만 있습니다. API 서버와 앱 마켓용 앱은 아직 없습니다.
+**저장소에 없는 것:** 그림, 음성, 화면 코드가 들어 있는 원본 게임 `Nights61.html`. API 서버와 앱 마켓용 앱은 아직 없습니다.
 
 ## 시작하기
 
@@ -25,7 +25,7 @@ npm install
 npm run game:build -- Nights61.html
 ```
 
-지금 대본이 들어간 `build/Nights62.html`이 만들어집니다. 브라우저로 열면 플레이할 수 있습니다.
+지금 대본이 들어간 `build/Nights62.html`이 만들어집니다. 브라우저로 열면 플레이할 수 있습니다. 글자가 바뀌어 음성이 나오지 않게 된 대사가 있으면 함께 알려줍니다.
 
 | 명령 | 하는 일 |
 | --- | --- |

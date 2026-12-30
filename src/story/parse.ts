@@ -1,7 +1,8 @@
 /** story/<인물>.txt 대본을 읽어 게임이 쓰는 구조로 바꾸고 규칙을 검사한다. 형식은 docs/writing-guide.md 참고. */
 
-const FACES: Record<string, number> = { 미소: 1, 수줍음: 2, 분노: 3, 눈물: 4, 웃음: 5, 달빛: 6 };
-export const FACE_NAMES = ["기본", ...Object.keys(FACES)];
+/** 순서가 곧 그림 번호 */
+export const FACE_NAMES = ["기본", "미소", "수줍음", "분노", "눈물", "웃음", "달빛"] as const;
+const FACES: Record<string, number> = Object.fromEntries(FACE_NAMES.map((name, i) => [name, i]));
 const SCENES: Record<string, number> = { 강변: 29 };
 const OTHERS = ["나", "별이", "주인", "단속관", "할머니"];
 

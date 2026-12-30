@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { loadContent, ROOT } from "../src/content/load.ts";
 import { parseStory } from "../src/story/parse.ts";
-import { patchGame } from "../src/story/patch.ts";
+import { patchGame, unusedVoices } from "../src/story/patch.ts";
 
 const content = loadContent();
 const { reunion, choicePoints } = content.game.affinity;
@@ -51,6 +51,8 @@ test("원본이 아닌 파일에는 대본을 넣지 않는다", () => {
 });
 
 test("원본 게임에 대본이 들어간다", { skip: !existsSync(process.env.GAME_HTML ?? "") && "GAME_HTML에 원본 경로를 넣으면 검사해요" }, () => {
-  const html = patchGame(readFileSync(process.env.GAME_HTML!, "utf8"), content);
+  const original = readFileSync(process.env.GAME_HTML!, "utf8");
+  const html = patchGame(original, content);
+  assert.deepEqual(unusedVoices(original, content), []);
   assert.ok(html.includes("ages=[30,28,27,23]"));
 });

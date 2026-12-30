@@ -4,7 +4,7 @@ affinity:
   reunion: 65            # 10화 고백이 재회로 이어지는 호감도
   choicePoints: [13, 8, 3]  # 3~9화 선택지 세 개의 점수
 
-# 인물별 3~9화 제목은 story/<인물>.txt, 재회 뒤 3화 제목은 characters.yaml에 있다.
+# 인물별 3~9화 제목은 story/<인물>.txt, 재회 뒤 3화 제목은 story/<인물>-more.yaml에 있다.
 commonEpisodes:
   - { number: 1, title: 내 생일에 찾아온 저승사자 }
   - { number: 2, title: "저승사자를 꼬셔야 한다고?" }
