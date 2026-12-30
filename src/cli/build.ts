@@ -20,8 +20,8 @@ try {
   content.characters.forEach((c, i) => portraits[i] && console.log(`${c.name}: 새 그림 7장을 넣었어요`));
   if (lost.length) console.warn(`주의: 글자가 바뀌어 음성이 나오지 않는 대사 ${lost.length}개\n${lost.map((t) => `  - ${t}`).join("\n")}`);
   mkdirSync(join(ROOT, "build"), { recursive: true });
-  writeFileSync(join(ROOT, "build/Nights63.html"), html);
-  console.log("build/Nights63.html을 만들었어요");
+  writeFileSync(join(ROOT, "build/Nights64.html"), html);
+  console.log("build/Nights64.html을 만들었어요");
 } catch (e) {
   console.error((e as Error).message);
   process.exit(1);

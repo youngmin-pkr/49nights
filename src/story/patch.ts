@@ -3,7 +3,7 @@ import { FACE_NAMES } from "./parse.ts";
 import { PHONE_CSS, PHONE_JS } from "./phone.ts";
 
 const RUNTIME = `
-const story=%STORY%,common=%COMMON%,lastNight=%LAST%,ages=%AGES%,VER=63,NEED=%NEED%
+const story=%STORY%,common=%COMMON%,lastNight=%LAST%,ages=%AGES%,VER=64,NEED=%NEED%
 function secret(r){return !!story[r]?.hearts.length}
 function bond(r,h){return secret(r)?(h<20?'아직 낯선 사이':h<45?'자꾸 눈이 마주치는 사이':h<75?'손끝이 스치는 사이':'놓치고 싶지 않은 사이'):'♥ '+h}
 function lacks(s){let S=story[s.r];return S.hearts.filter(t=>!chose(s,t))}
@@ -18,7 +18,7 @@ function shown(s,l){return l.filter(z=>(!z.if||chose(s,z.if))&&(!z.on||((z.on[0]
 function scenes(s){let k=s.r*7,p=k;return shown(s,story[s.r].eps[s.e]).map(z=>{p=z.p??(z.f!==undefined?k+z.f:p);return {p,x:z.x,w:z.w==='나'?db.name:z.w||'',o:z.o||null,g:z.g,extra:z.extra}})}
 function recall(s,l,p){return shown(s,l).map(z=>({p:z.f!==undefined?s.r*7+z.f:p,x:z.x,w:z.w||'',o:null}))}
 function shared(s,l){return l.flatMap(z=>{let c=z.answers?.[s.a[s.e]||0],q={p:z.picture,x:z.text,w:z.who==='나'?db.name:z.who||'',o:z.answers?.map(y=>y.text)||null};return c?[q,{p:c.picture,x:c.reply,w:c.who,o:null}]:[q]})}
-function upgrade(a){if(!a||a.v===VER)return;if(a.v===62&&a.r!==1){a.v=VER;return}a.v=VER;a.c=[];if(!Array.isArray(a.a))return
+function upgrade(a){if(!a||a.v===VER)return;if(a.v===63&&a.r===1){a.v=VER;return}a.v=VER;a.c=[];if(!Array.isArray(a.a))return
 if(a.e>1&&a.e<9){if(Number.isInteger(a.a[a.e]))a.e++;a.l=0}
 if(a.e===9)a.l=a.end>=0?script(a).length:0
 if(a.e===10)a.l=0}
