@@ -30,6 +30,8 @@ test("높은 점수의 답이 늘 같은 자리에 있지 않다", () => {
   for (const story of content.stories) {
     const places = Object.values(story.eps).flat().filter((z) => z.g).map((z) => z.g!.indexOf(Math.max(...z.g!)));
     assert.equal(new Set(places).size, 3, places.join());
+    const hearts = new Set(story.hearts.map((t) => story.tags[t]![2]));
+    assert.equal(hearts.size, 2, "♥ 답이 늘 같은 자리에 있어요");
   }
 });
 
