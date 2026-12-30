@@ -40,15 +40,18 @@ export interface Story {
   ends: [Line[], Line[], Line[]];
   /** 선택 표시 → [화 번호 - 1, 기억되는 선택인지, 답변 번호] */
   tags: Record<string, [number, number, number]>;
+  /** 그의 상처를 이해한 답(♥)의 선택 표시. 있으면 재회에 필요하고, 호감도 숫자를 화면에서 숨긴다. */
+  hearts: string[];
 }
 
-export function parseStory(text: string, name: string, points: number[]): Story {
+export function parseStory(text: string, name: string, points: number[], needed: number): Story {
   const titles: string[] = [];
   const eps: Record<number, Line[]> = {};
   const ten: Line[] = [];
   const after: Line[] = [];
   const ends: Story["ends"] = [[], [], []];
   const tags: Story["tags"] = {};
+  const hearts: string[] = [];
   const uses: { tag: string; ep: number; line: number }[] = [];
   let ep = 0;
   let choice: Line | null = null;
@@ -105,13 +108,14 @@ export function parseStory(text: string, name: string, points: number[]): Story 
       list.push(choice);
     } else if (raw.startsWith("* ")) {
       const c = choice ?? fail(n, "질문 없이 답변이 있어요");
-      m = raw.match(/^\* (.+?)(?: \+(\d+))?(?: =(\w+))?$/)!;
+      m = raw.match(/^\* (.+?)(?: \+(\d+))?(?: =(\w+)( ♥)?)?$/)!;
       option = c.o!.push(m[1]!) - 1;
       if (c.extra ? m[2] : !m[2]) fail(n, "점수는 점수 선택지에만, 빠짐없이 적어야 해요");
       if (m[2]) (c.g ??= []).push(Number(m[2]));
       if (m[3]) {
         if (tags[m[3]]) fail(n, `중복 표시 ${m[3]}`);
         tags[m[3]] = [ep - 1, c.extra ?? 0, option];
+        if (m[4]) c.extra ? hearts.push(m[3]) : fail(n, "♥는 기억되는 선택에만 붙일 수 있어요");
       }
     } else if (raw.startsWith("  ")) {
       const c = choice ?? fail(n, "답변 밖의 들여쓰기");
@@ -141,5 +145,7 @@ export function parseStory(text: string, name: string, points: number[]): Story 
   for (const z of Object.keys(tags)) if (tags[z]![1] && !used.has(z)) fail(0, `기억되는 선택 ${z}가 이후에 쓰이지 않아요`);
   const extras = Object.values(eps).flat().filter((z) => z.extra).length;
   if (Object.values(tags).filter((t) => t[1]).length !== extras * 2) fail(0, "기억되는 선택의 답변에는 모두 =표시가 있어야 해요");
-  return { titles, eps, ten, after, ends, tags };
+  if (hearts.length && hearts.length < needed) fail(0, `♥ 선택이 ${needed}개 이상이어야 재회할 수 있어요`);
+  if (new Set(hearts.map((t) => tags[t]![0])).size !== hearts.length) fail(0, "한 질문에 ♥는 하나만 붙일 수 있어요");
+  return { titles, eps, ten, after, ends, tags, hearts };
 }

@@ -2,6 +2,7 @@ title: 마흔아홉 밤
 affinity:
   max: 100
   reunion: 65            # 10화 고백이 재회로 이어지는 호감도
+  hearts: 3              # ♥ 표시가 있는 이야기에서 재회에 필요한 ♥ 선택의 수
   choicePoints: [13, 8, 3]  # 3~9화 선택지 세 개의 점수
 
 # 인물별 3~9화 제목은 story/<인물>.txt, 재회 뒤 3화 제목은 story/<인물>-more.yaml에 있다.

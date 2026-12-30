@@ -18,6 +18,7 @@ const Game = z.strictObject({
   affinity: z.strictObject({
     max: z.literal(100, "게임 화면이 100을 기준으로 만들어져 있어요"),
     reunion: z.number().int().min(1).max(100),
+    hearts: z.number().int().min(1),
     choicePoints: z.array(z.number().int().min(1)).length(3),
   }),
   commonEpisodes: z
@@ -99,7 +100,7 @@ export function loadContent(root = ROOT): Content {
   const stories: Story[] = [];
   for (const c of characters) {
     try {
-      stories.push(parseStory(readFileSync(join(root, "story", `${c.id}.txt`), "utf8"), c.name, game.affinity.choicePoints));
+      stories.push(parseStory(readFileSync(join(root, "story", `${c.id}.txt`), "utf8"), c.name, game.affinity.choicePoints, game.affinity.hearts));
     } catch (e) {
       errors.push(`story/${c.id}.txt\n${(e as Error).message}`);
     }
