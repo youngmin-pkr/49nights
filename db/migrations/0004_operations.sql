@@ -29,11 +29,11 @@ CREATE TABLE game.support_tickets (
 CREATE INDEX support_tickets_user ON game.support_tickets (user_id);
 CREATE INDEX support_tickets_open ON game.support_tickets (created_at) WHERE answered_at IS NULL;
 
--- 어느 밤에서 그만두는지, 어떤 선택지를 고르는지 보는 용도. 개인정보를 payload에 넣지 않는다.
+-- 몇 화에서 그만두는지, 어떤 선택지를 고르는지 보는 용도. 개인정보를 payload에 넣지 않는다.
 CREATE TABLE game.events (
   id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id        uuid NOT NULL REFERENCES game.users,
-  name           text NOT NULL CHECK (name IN ('session_start', 'night_start', 'night_end', 'choice', 'route_select', 'ending', 'shop_open', 'paywall_view')),
+  name           text NOT NULL CHECK (name IN ('session_start', 'episode_start', 'episode_end', 'choice', 'route_select', 'ending', 'shop_open', 'paywall_view')),
   client_version text NOT NULL,
   payload        jsonb NOT NULL DEFAULT '{}' CHECK (pg_column_size(payload) < 4096),
   created_at     timestamptz NOT NULL DEFAULT now()
@@ -79,7 +79,7 @@ BEGIN
     DELETE FROM game.consents WHERE user_id = target;
     DELETE FROM game.guardian_consents WHERE user_id = target;
     DELETE FROM game.saves WHERE user_id = target;
-    DELETE FROM game.user_cgs WHERE user_id = target;
+    DELETE FROM game.user_pictures WHERE user_id = target;
     DELETE FROM game.user_endings WHERE user_id = target;
     DELETE FROM game.events WHERE user_id = target;
     DELETE FROM game.support_tickets WHERE user_id = target AND category NOT IN ('payment', 'refund');

@@ -1,6 +1,0 @@
-- { id: cg_first_door, title: 불 켜진 우체국, asset: img_cg_first_door }
-- { id: cg_yunjae_umbrella, title: 두고 간 우산, asset: img_cg_yunjae_umbrella, character: yunjae }
-- { id: cg_end_yunjae, title: 당신의 이름으로, asset: img_cg_end_yunjae, character: yunjae }
-- { id: cg_end_ideun, title: 두 사람 몫의 새벽, asset: img_cg_end_ideun, character: ideun }
-- { id: cg_end_hajin, title: 명부 밖의 두 사람, asset: img_cg_end_hajin, character: hajin }
-- { id: cg_end_doha, title: 옆 병실, asset: img_cg_end_doha, character: doha }

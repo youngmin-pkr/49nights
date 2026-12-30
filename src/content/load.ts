@@ -1,31 +1,70 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
-import { Asset, Cg, Character, Ending, Episode, Game, Product, Unlockable } from "./schema.ts";
-import type { Content } from "./schema.ts";
+import { parseStory } from "../story/parse.ts";
+import type { Story } from "../story/parse.ts";
 
-export const CONTENT_DIR = join(import.meta.dirname, "../../content");
+export const ROOT = join(import.meta.dirname, "../..");
+const FACES = 7;
 
-/** CLI용: 형식 오류는 개발자용 스택 없이 내용만 보여주고 끝낸다. */
-export function loadContentOrExit(): Content {
-  try {
-    return loadContent();
-  } catch (e) {
-    console.error((e as Error).message);
-    process.exit(1);
-  }
+const Text = z.string().trim().min(1);
+const Id = z.string().regex(/^[a-z][a-z0-9_]*$/, "id는 영문 소문자로 시작하고 소문자·숫자·_만 쓸 수 있어요");
+
+const Game = z.strictObject({
+  title: Text,
+  affinity: z.strictObject({
+    max: z.literal(100, "게임 화면이 100을 기준으로 만들어져 있어요"),
+    reunion: z.number().int().min(1).max(100),
+    choicePoints: z.array(z.number().int().min(1)).length(3),
+  }),
+  commonEpisodes: z.array(z.strictObject({ number: z.number().int().min(1), title: Text })),
+});
+
+const Character = z.strictObject({
+  id: Id,
+  name: Text,
+  age: z.number().int().min(20, "공략 인물은 20세 이상이어야 해요"),
+  role: Text,
+  look: Text,
+  arc: Text,
+  summary: Text,
+  line: Text,
+  secondLife: z.array(Text).length(3),
+});
+
+const Ending = z.strictObject({ reunion: Text, companion: Text, farewell: Text });
+const Album = z.strictObject({ faces: z.array(Text).length(FACES), scenes: z.array(Text).length(4) });
+const Unlockable = z.strictObject({ id: Id, kind: z.enum(["route", "choice"]), name: Text, priceGems: z.number().int().min(1) });
+/** 실제 판매가는 스토어 콘솔이 기준이고 priceKrw는 기획가다. */
+const Product = z.strictObject({
+  id: z.string().regex(/^[a-z][a-z0-9._]*$/),
+  name: Text,
+  paidGems: z.number().int().min(1),
+  bonusGems: z.number().int().min(0),
+  priceKrw: z.number().int().min(100),
+});
+
+export interface Content {
+  game: z.infer<typeof Game>;
+  characters: z.infer<typeof Character>[];
+  endings: { id: string; character: string; type: string; title: string }[];
+  /** 배열 순서가 곧 게임의 그림 번호 */
+  pictures: { id: string; character: string | null; title: string }[];
+  /** 1~10화와 재회 뒤 11~13화 */
+  episodes: { id: string; route: string; number: number; title: string }[];
+  stories: Story[];
+  unlockables: z.infer<typeof Unlockable>[];
+  products: z.infer<typeof Product>[];
 }
 
-/** YAML을 읽어 형식을 검사한다. 문제가 있으면 파일별로 모아 한 번에 알려준다. */
-export function loadContent(dir = CONTENT_DIR): Content {
+/** content/와 story/를 읽어 검사한다. 문제가 있으면 파일별로 모아 한 번에 알려준다. */
+export function loadContent(root = ROOT): Content {
   const errors: string[] = [];
-
-  function read<T>(path: string, schema: z.ZodType<T>): T {
-    const name = relative(dir, path);
+  function read<T>(name: string, schema: z.ZodType<T>): T {
     try {
-      const result = schema.safeParse(parse(readFileSync(path, "utf8")));
+      const result = schema.safeParse(parse(readFileSync(join(root, "content", name), "utf8")));
       if (result.success) return result.data;
       errors.push(`${name}\n${z.prettifyError(result.error)}`);
     } catch (e) {
@@ -33,30 +72,71 @@ export function loadContent(dir = CONTENT_DIR): Content {
     }
     return undefined as T; // errors가 있으면 아래에서 throw하므로 밖으로 나가지 않는다
   }
-
-  const episodeFiles = readdirSync(join(dir, "episodes"), { recursive: true, encoding: "utf8" })
-    .filter((f) => f.endsWith(".yaml"))
-    .sort()
-    .map((f) => join(dir, "episodes", f));
-
-  const content: Content = {
-    game: read(join(dir, "game.yaml"), Game),
-    characters: read(join(dir, "characters.yaml"), z.array(Character)),
-    endings: read(join(dir, "endings.yaml"), z.array(Ending)),
-    cgs: read(join(dir, "cgs.yaml"), z.array(Cg)),
-    assets: read(join(dir, "assets.yaml"), z.array(Asset)),
-    unlockables: read(join(dir, "unlockables.yaml"), z.array(Unlockable)),
-    products: read(join(dir, "products.yaml"), z.array(Product)),
-    episodes: episodeFiles.map((path) => {
-      const episode = read(path, Episode);
-      if (episode && episode.id !== basename(path, ".yaml")) {
-        errors.push(`${relative(dir, path)}\n파일 이름과 id(${episode.id})가 달라요`);
-      }
-      return episode;
-    }),
+  const stop = () => {
+    if (errors.length) throw new Error(`콘텐츠 오류 ${errors.length}건\n\n${errors.join("\n\n")}`);
   };
-  if (errors.length) throw new Error(`콘텐츠 형식 오류 ${errors.length}건\n\n${errors.join("\n\n")}`);
-  return content;
+
+  const game = read("game.yaml", Game);
+  const characters = read("characters.yaml", z.array(Character).length(4));
+  const endingTitles = read("endings.yaml", z.record(Id, Ending));
+  const album = read("album.yaml", Album);
+  const unlockables = read("unlockables.yaml", z.array(Unlockable));
+  const products = read("products.yaml", z.array(Product));
+  stop();
+
+  for (const c of characters) if (!endingTitles[c.id]) errors.push(`endings.yaml\n${c.name}의 결말이 없어요`);
+  for (const id of Object.keys(endingTitles)) if (!characters.some((c) => c.id === id)) errors.push(`endings.yaml\n없는 인물 ${id}`);
+  const names = characters.map((c) => c.name);
+  const stories: Story[] = [];
+  for (const c of characters) {
+    try {
+      stories.push(parseStory(readFileSync(join(root, "story", `${c.id}.txt`), "utf8"), c.name, game.affinity.choicePoints));
+    } catch (e) {
+      errors.push(`story/${c.id}.txt\n${(e as Error).message}`);
+    }
+  }
+  for (const [what, ids] of [
+    ["인물 이름", names],
+    ["인물 id", characters.map((c) => c.id)],
+    ["상품 id", products.map((p) => p.id)],
+    ["해금 id", unlockables.map((u) => u.id)],
+  ] as const) {
+    if (new Set(ids).size !== ids.length) errors.push(`${what}가 겹쳐요`);
+  }
+  stop();
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    game,
+    characters,
+    stories,
+    unlockables,
+    products,
+    endings: characters.flatMap((c) =>
+      Object.entries(endingTitles[c.id]!).map(([type, title]) => ({ id: `${c.id}_${type}`, character: c.id, type, title })),
+    ),
+    pictures: [
+      ...characters.flatMap((c) => album.faces.map((face, i) => ({ id: `${c.id}_${i}`, character: c.id, title: `${c.name} · ${face}` }))),
+      ...album.scenes.map((title, i) => ({ id: `scene_${i}`, character: null, title })),
+    ],
+    episodes: [
+      ...game.commonEpisodes.map((e) => ({ id: `common_${pad(e.number)}`, route: "common", ...e })),
+      ...characters.flatMap((c, r) => [
+        ...stories[r]!.titles.map((title, i) => ({ number: i + 3, title })),
+        ...c.secondLife.map((title, i) => ({ number: i + 11, title })),
+      ].map((e) => ({ id: `${c.id}_${pad(e.number)}`, route: c.id, ...e }))),
+    ],
+  };
+}
+
+/** CLI용: 오류를 개발자용 스택 없이 보여주고 끝낸다. */
+export function loadContentOrExit(): Content {
+  try {
+    return loadContent();
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(1);
+  }
 }
 
 export function sha256(value: unknown): string {

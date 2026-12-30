@@ -1,55 +1,37 @@
-- id: yunjae
-  name: 서윤재
-  age: 29
-  role: 백야우체국 국장
-  keywords: [냉정, 원칙주의, 숨은 다정]
-  summary: 규정집을 통째로 외우는 우체국의 책임자. 누구에게나 존댓말을 쓰고, 누구와도 가까워지지 않는다.
-  secret: 주인공에게 49번의 밤을 준 사람. 그 대가로 자신이 살아 있던 시절의 기억을 모두 내놓았다. 주인공이 누구였는지 그만 모른다.
-  voice:
-    tone: 짧고 정확한 존댓말. 감정은 말이 아니라 행동으로 샌다
-    sample: 우산은 두고 가셔도 됩니다. 제가 비를 맞는 편이 빠르니까요.
-  color: "#2F3E5C"
-  faces: { neutral: spr_yunjae_neutral, soft: spr_yunjae_soft, cold: spr_yunjae_cold }
-  route: { minAffinity: 20, hiddenUntilHappyEndings: 0 }
-
-- id: ideun
-  name: 한이든
-  age: 26
-  role: 야간 배달원
-  keywords: [능글, 장난기, 외로움]
-  summary: 자전거 한 대로 이승과 저승 사이를 오가는 배달원. 농담이 많은데, 자기 이야기는 한 번도 한 적이 없다.
-  secret: 오래전에 자신의 49번째 밤을 넘겼다. 마지막 편지를 열지 못해 떠나지도 돌아가지도 못한 채 남아 있다.
-  voice:
-    tone: 가벼운 반말과 농담. 진심일 때만 말끝이 흐려진다
-    sample: 무서우면 내 옷자락 잡아. 싫으면 손도 있고.
-  color: "#D9824B"
-  faces: { neutral: spr_ideun_neutral, smile: spr_ideun_smile, blank: spr_ideun_blank }
-  route: { minAffinity: 20, hiddenUntilHappyEndings: 0 }
-
-- id: hajin
-  name: 류하진
-  age: 31
-  role: 명부 감사관
-  keywords: [여유, 의심, 집요함]
-  summary: 우체국을 조사하러 온 감사관. 늘 웃으며 정중하게 묻지만, 질문마다 뼈가 있다.
-  secret: 명부에서 주인공의 이름을 발견하고 지운 사람. 들키면 그의 이름이 대신 올라간다.
-  voice:
-    tone: 느긋한 존댓말. 질문으로 대답한다
-    sample: 거짓말을 잘하시네요. 칭찬입니다. 저도 그걸로 먹고사니까요.
-  color: "#5B3A5E"
-  faces: { neutral: spr_hajin_neutral, smile: spr_hajin_smile, serious: spr_hajin_serious }
-  route: { minAffinity: 20, unlock: route_hajin, hiddenUntilHappyEndings: 0 }
-
-- id: doha
-  name: 백도하
+# 순서를 바꾸지 말 것. 게임과 세이브가 0 무진 · 1 이안 · 2 서율 · 3 하람 순서로 기록한다.
+- id: mujin
+  name: 무진
+  age: 30                # 저승사자라 실제 나이가 아니라 외형 나이
+  role: 죽음의 인도
+  look: 흑발과 붉은 눈, 검은 정장
+  arc: 막차를 기다리는 사람들
+  summary: 말보다 행동이 빠른 원칙주의자. 모든 영혼의 이름을 외운다. 기다릴 줄 아는 사람에게 약하다.
+  line: 내가 널 데리러 오는 일은 없었으면 좋겠다.
+  secondLife: [신호가 바뀌어도, 종점 없는 버스, 첫차의 승객]
+- id: ian
+  name: 이안
+  age: 28
+  role: 기억의 관리
+  look: 은발과 금빛 눈, 흰 셔츠
+  arc: 기억 경매장의 연인
+  summary: 능청스러운 기억 수집가. 불리하면 농담부터 한다. 그의 거짓말을 알아차리면 오히려 마음을 연다.
+  line: 날 잊는 건 네 자유지. 다시 반하게 할게.
+  secondLife: [사진 속의 빈자리, 복원 의뢰, 잃어버린 신랑]
+- id: seoyul
+  name: 서율
   age: 27
-  role: 분류실의 이름 없는 직원
-  keywords: [다정, 기억상실, 숨은 인연]
-  summary: 밤마다 편지를 분류하는 남자. 자기 이름도 모르면서 주인공이 좋아하는 노래는 안다.
-  secret: 사고가 난 밤 주인공을 밀어내고 대신 다친 사람. 병원에서 주인공의 옆 병실에 잠들어 있다.
-  voice:
-    tone: 조심스러운 존댓말. 떠올린 것을 확인받듯 말한다
-    sample: 이상하죠. 처음 뵙는데, 늦으셨다는 생각부터 들었어요.
-  color: "#6E9A8D"
-  faces: { neutral: spr_doha_neutral, smile: spr_doha_smile }
-  route: { minAffinity: 10, unlock: route_doha, hiddenUntilHappyEndings: 2 }
+  role: 영혼의 치유
+  look: 갈색 머리와 푸른 눈, 크림색 카디건
+  arc: 슬픔이 자라는 온실
+  summary: 남의 기분을 먼저 살피는 다정한 치유사. 정작 자기 소원은 말하지 못한다. 매주 하루 쉬는 게 꿈이다.
+  line: 오늘은 제가 먼저 안아도 될까요?
+  secondLife: [수요일의 꽃집, 싹이 트지 않는 이름, 온실 아래 바다]
+- id: haram
+  name: 하람
+  age: 23
+  role: 운명의 기록
+  look: 백금발과 녹색 눈, 검은 목폴라
+  arc: 금요일의 무한 반복
+  summary: 지는 걸 싫어하는 연하의 기록자. 겁이 나면 더 크게 웃는다. 내일 약속을 무엇보다 소중히 여긴다.
+  line: 내일도 누나가 있으면 좋겠어.
+  secondLife: [토요일 오전 아홉 시, 달력 수리점, 미래의 부재중 전화]

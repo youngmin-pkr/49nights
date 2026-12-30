@@ -90,20 +90,21 @@ CREATE TABLE game.saves (
   slot         int NOT NULL CHECK (slot >= 1),
   revision     int NOT NULL DEFAULT 1,
   player_name  text NOT NULL CHECK (char_length(player_name) BETWEEN 1 AND 10),
-  night        int NOT NULL,
-  route        text NOT NULL,
+  -- 진행 중인 화와 인물. 새 이야기를 시작하기 전이면 비어 있고, 14는 재회 뒤의 일상이다
+  episode      int CHECK (episode BETWEEN 1 AND 14),
+  character_id text REFERENCES catalog.characters,
   content_hash text NOT NULL REFERENCES catalog.releases,
-  -- src/engine/engine.ts의 SaveState
+  -- 게임의 '저장 파일 내보내기'에 들어가는 data와 같은 내용
   state        jsonb NOT NULL CHECK (pg_column_size(state) < 262144),
   updated_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, slot)
 );
 
-CREATE TABLE game.user_cgs (
+CREATE TABLE game.user_pictures (
   user_id     uuid NOT NULL REFERENCES game.users,
-  cg_id       text NOT NULL REFERENCES catalog.cgs,
+  picture_id  text NOT NULL REFERENCES catalog.pictures,
   unlocked_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, cg_id)
+  PRIMARY KEY (user_id, picture_id)
 );
 
 CREATE TABLE game.user_endings (
@@ -114,13 +115,17 @@ CREATE TABLE game.user_endings (
 );
 
 -- 저장. p_expected_revision이 지금 값과 다르면 다른 기기가 먼저 저장한 것이므로 덮어쓰지 않는다.
--- 새 슬롯은 0을 넘긴다. CG·엔딩 수집 기록도 세이브에서 함께 뽑아 계정에 남긴다.
+-- 새 슬롯은 0을 넘긴다. 앨범·결말 수집 기록도 세이브에서 함께 뽑아 계정에 남긴다.
 CREATE FUNCTION game.write_save(
-  p_user uuid, p_slot int, p_expected_revision int, p_player_name text, p_content_hash text, p_state jsonb
+  p_user uuid, p_slot int, p_expected_revision int, p_content_hash text, p_state jsonb
 ) RETURNS int
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   new_revision int;
+  -- 게임은 화와 인물을 0부터 센다. 인물을 고르기 전에는 r이 -1이다.
+  v_name text := p_state->>'name';
+  v_episode int := (p_state->'run'->>'e')::int + 1;
+  v_character text;
 BEGIN
   -- 탈퇴 처리와 겹쳐 지운 뒤에 다시 저장되는 일을 막는다
   PERFORM 1 FROM game.users WHERE id = p_user AND status = 'active' FOR SHARE;
@@ -130,13 +135,20 @@ BEGIN
   IF p_slot > (SELECT value FROM game.policies WHERE key = 'save_slots') THEN
     RAISE EXCEPTION 'slot_out_of_range';
   END IF;
+  IF jsonb_typeof(p_state->'seen') IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'ends') IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'invalid_state';
+  END IF;
+  SELECT id INTO v_character FROM catalog.characters WHERE is_active AND sort_order = (p_state->'run'->>'r')::int;
+  IF v_episode >= 3 AND v_character IS NULL THEN
+    RAISE EXCEPTION 'invalid_state';
+  END IF;
   IF p_expected_revision = 0 THEN
-    INSERT INTO game.saves (user_id, slot, player_name, night, route, content_hash, state)
-    VALUES (p_user, p_slot, p_player_name, (p_state->>'night')::int, p_state->>'route', p_content_hash, p_state)
+    INSERT INTO game.saves (user_id, slot, player_name, episode, character_id, content_hash, state)
+    VALUES (p_user, p_slot, v_name, v_episode, v_character, p_content_hash, p_state)
     ON CONFLICT DO NOTHING RETURNING revision INTO new_revision;
   ELSE
-    UPDATE game.saves SET revision = revision + 1, player_name = p_player_name, night = (p_state->>'night')::int,
-      route = p_state->>'route', content_hash = p_content_hash, state = p_state, updated_at = now()
+    UPDATE game.saves SET revision = revision + 1, player_name = v_name, episode = v_episode,
+      character_id = v_character, content_hash = p_content_hash, state = p_state, updated_at = now()
     WHERE user_id = p_user AND slot = p_slot AND revision = p_expected_revision
     RETURNING revision INTO new_revision;
   END IF;
@@ -144,12 +156,9 @@ BEGIN
     RAISE EXCEPTION 'save_conflict';
   END IF;
 
-  INSERT INTO game.user_cgs (user_id, cg_id)
-  SELECT p_user, c.id FROM jsonb_array_elements_text(p_state->'cgs') AS s(id) JOIN catalog.cgs c USING (id)
-  ON CONFLICT DO NOTHING;
-  IF p_state->'position'->>'at' = 'ending' THEN
-    INSERT INTO game.user_endings (user_id, ending_id)
-    VALUES (p_user, p_state->'position'->>'endingId') ON CONFLICT DO NOTHING;
-  END IF;
+  INSERT INTO game.user_pictures (user_id, picture_id)
+  SELECT p_user, id FROM catalog.pictures WHERE is_active AND p_state->'seen' ? slot::text ON CONFLICT DO NOTHING;
+  INSERT INTO game.user_endings (user_id, ending_id)
+  SELECT p_user, id FROM catalog.endings WHERE is_active AND p_state->'ends' ? slot::text ON CONFLICT DO NOTHING;
   RETURN new_revision;
 END $$;

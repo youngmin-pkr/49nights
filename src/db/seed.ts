@@ -1,10 +1,10 @@
 import type pg from "pg";
 import { sha256 } from "../content/load.ts";
-import type { Content } from "../content/schema.ts";
+import type { Content } from "../content/load.ts";
 
 type Row = { id: string } & Record<string, string | number | null>;
 
-/** content/의 내용을 catalog 테이블에 맞춘다. 여러 번 실행해도 결과가 같고, 빠진 항목은 비활성으로 바꾼다. */
+/** content/와 story/의 내용을 catalog 테이블에 맞춘다. 여러 번 실행해도 결과가 같고, 빠진 항목은 비활성으로 바꾼다. */
 export async function seed(client: pg.Client, content: Content): Promise<string> {
   const hash = sha256(content);
 
@@ -25,9 +25,9 @@ export async function seed(client: pg.Client, content: Content): Promise<string>
   try {
     await client.query("SELECT pg_advisory_xact_lock(4950)");
     await sync("characters", content.characters.map((c, i) => ({ id: c.id, name: c.name, sort_order: i })));
-    await sync("episodes", content.episodes.map((e) => ({ id: e.id, route: e.route, night: e.night, title: e.title })));
-    await sync("endings", content.endings.map((e) => ({ id: e.id, character_id: e.character, type: e.type, title: e.title })));
-    await sync("cgs", content.cgs.map((c) => ({ id: c.id, title: c.title, character_id: c.character ?? null })));
+    await sync("episodes", content.episodes.map((e) => ({ id: e.id, route: e.route, number: e.number, title: e.title })));
+    await sync("endings", content.endings.map((e, i) => ({ id: e.id, slot: i, character_id: e.character, type: e.type, title: e.title })));
+    await sync("pictures", content.pictures.map((p, i) => ({ id: p.id, slot: i, title: p.title, character_id: p.character })));
     await sync("unlockables", content.unlockables.map((u) => ({ id: u.id, kind: u.kind, name: u.name, price_gems: u.priceGems })));
     await sync("products", content.products.map((p) => ({ id: p.id, name: p.name, paid_gems: p.paidGems, bonus_gems: p.bonusGems, price_krw: p.priceKrw })));
     await client.query("INSERT INTO catalog.releases (content_hash) VALUES ($1) ON CONFLICT (content_hash) DO UPDATE SET last_seen_at = now()", [hash]);

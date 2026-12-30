@@ -5,7 +5,6 @@ import pg from "pg";
 import { loadContent } from "../../src/content/load.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { seed } from "../../src/db/seed.ts";
-import { createEngine } from "../../src/engine/engine.ts";
 
 /** DATABASE_URL 서버에 임시 데이터베이스를 만들어 검사하고 지운다. 기존 데이터는 건드리지 않는다. */
 const url = process.env.DATABASE_URL;
@@ -16,7 +15,18 @@ testUrl.pathname = `/${dbName}`;
 
 const admin = new pg.Client({ connectionString: url });
 const db = new pg.Client({ connectionString: testUrl.href });
-const content = loadContent();
+// 수익 모델이 정해지기 전이라 결제 검사에는 가상의 상품을 쓴다
+const content = {
+  ...loadContent(),
+  products: [
+    { id: "gems_100", name: "다이아 100개", paidGems: 100, bonusGems: 0, priceKrw: 2200 },
+    { id: "gems_300", name: "다이아 300개", paidGems: 300, bonusGems: 20, priceKrw: 6600 },
+  ],
+  unlockables: [
+    { id: "route_test", kind: "route" as const, name: "검사용 루트", priceGems: 300 },
+    { id: "choice_test", kind: "choice" as const, name: "검사용 선택지", priceGems: 20 },
+  ],
+};
 let hash: string;
 
 before(async () => {
@@ -89,7 +99,7 @@ test("결제: 같은 영수증은 동시에 와도 한 번만 지급한다", asy
 
 test("해금: 무상부터 쓰고, 두 번 사지지 않고, 가격이 바뀌면 멈춘다", async () => {
   const user = await newUser();
-  const unlock = (price: number, item = "route_hajin") => one("SELECT game.buy_unlock($1,$2,$3)", [user, item, price]);
+  const unlock = (price: number, item = "route_test") => one("SELECT game.buy_unlock($1,$2,$3)", [user, item, price]);
   await assert.rejects(unlock(300), /insufficient_gems/);
   await buy(user, "t2");
   await assert.rejects(unlock(299), /price_changed/);
@@ -102,12 +112,12 @@ test("해금: 무상부터 쓰고, 두 번 사지지 않고, 가격이 바뀌면
 test("환불: 한 번만 회수하고, 이미 쓴 만큼은 음수로 남아 쓸 수 없다", async () => {
   const user = await newUser();
   await buy(user, "t3");
-  await db.query("SELECT game.buy_unlock($1,'route_hajin',300)", [user]);
+  await db.query("SELECT game.buy_unlock($1,'route_test',300)", [user]);
   assert.equal(await one("SELECT game.refund_purchase('google','t3')"), true);
   assert.equal(await one("SELECT game.refund_purchase('google','t3')"), false);
   assert.deepEqual(await wallet(user), { paid: -280, free: 0 });
   await db.query("SELECT game.grant_free_gems($1,'reward','r1',100)", [user]);
-  await assert.rejects(db.query("SELECT game.buy_unlock($1,'choice_umbrella',20)", [user]), /insufficient_gems/);
+  await assert.rejects(db.query("SELECT game.buy_unlock($1,'choice_test',20)", [user]), /insufficient_gems/);
 });
 
 test("보상은 같은 이름으로 한 번만 지급된다", async () => {
@@ -127,24 +137,35 @@ test("원장 합계는 잔액과 항상 같고, 원장은 고칠 수 없다", as
   await assert.rejects(db.query("DELETE FROM game.wallet_ledger"), /append-only/);
 });
 
-test("저장: 다른 기기의 저장을 덮어쓰지 않고, CG를 계정에 모은다", async () => {
+test("저장: 다른 기기의 저장을 덮어쓰지 않고, 앨범과 결말을 계정에 모은다", async () => {
   const user = await newUser();
-  const engine = createEngine(content);
-  let state = engine.newGame();
-  while (state.cgs.length === 0) state = engine.advance(state);
+  // 게임의 '저장 파일 내보내기'에 들어가는 data와 같은 모양
+  const state = {
+    seen: { 0: 1, 28: 1, 999: 1 }, ends: {}, chat: [[], [], [], []], log: [], cover: 0, name: "서우",
+    run: { e: 0, l: 3, r: -1, h: [0, 0, 0, 0], a: [], c: [], v: 62, end: -1, extra: 0 } as Record<string, unknown>,
+  };
   const save = (expected: number, slot = 1, s: unknown = state) =>
-    one("SELECT game.write_save($1,$2,$3,'서우',$4,$5)", [user, slot, expected, hash, JSON.stringify(s)]);
+    one("SELECT game.write_save($1,$2,$3,$4,$5)", [user, slot, expected, hash, JSON.stringify(s)]);
+  const row = async () => (await db.query("SELECT player_name, episode, character_id FROM game.saves WHERE user_id=$1 AND slot=1", [user])).rows[0];
+  const ids = async (sql: string) => (await db.query({ text: sql, values: [user], rowMode: "array" })).rows.flat();
+
   assert.equal(await save(0), 1);
+  assert.deepEqual(await row(), { player_name: "서우", episode: 1, character_id: null });
+  assert.deepEqual(await ids("SELECT picture_id FROM game.user_pictures WHERE user_id=$1 ORDER BY 1"), ["mujin_0", "scene_0"]);
   assert.equal(await save(1), 2);
   await assert.rejects(save(1), /save_conflict/);
   await assert.rejects(save(0), /save_conflict/);
   await assert.rejects(save(0, 11), /slot_out_of_range/);
-  const loaded = await one("SELECT state FROM game.saves WHERE user_id=$1 AND slot=1", [user]);
-  assert.deepEqual(engine.resume(loaded as typeof state), state, "DB를 거쳐도 세이브가 그대로다");
-  assert.equal(await one("SELECT cg_id FROM game.user_cgs WHERE user_id=$1", [user]), "cg_first_door");
+  assert.deepEqual(await one("SELECT state FROM game.saves WHERE user_id=$1 AND slot=1", [user]), state, "DB를 거쳐도 세이브가 그대로다");
 
-  await save(2, 1, { ...state, position: { at: "ending", endingId: "end_yunjae_bad" } });
-  assert.equal(await one("SELECT ending_id FROM game.user_endings WHERE user_id=$1", [user]), "end_yunjae_bad");
+  await save(2, 1, { ...state, ends: { 5: 1 }, run: { ...state.run, e: 9, r: 1, end: 2 } });
+  assert.deepEqual(await row(), { player_name: "서우", episode: 10, character_id: "ian" });
+  await save(3); // 새 이야기를 시작해도 모은 결말은 남는다
+  assert.deepEqual(await ids("SELECT ending_id FROM game.user_endings WHERE user_id=$1"), ["ian_farewell"]);
+
+  await assert.rejects(save(4, 1, { ...state, run: { ...state.run, e: 3, r: 7 } }), /invalid_state/);
+  await assert.rejects(save(4, 1, { run: null }), /invalid_state/);
+  assert.equal(await save(0, 2, { ...state, run: undefined }), 1, "이야기를 시작하기 전에도 저장된다");
 });
 
 test("탈퇴: 유예 뒤 개인정보와 기록을 지우고 결제 기록만 남긴다", async () => {
@@ -174,7 +195,7 @@ test("API 역할은 재화를 직접 고칠 수 없고 함수로만 바꾼다", 
   try {
     const denied = [
       "UPDATE game.wallets SET paid = 99999",
-      "INSERT INTO game.user_unlocks VALUES (gen_random_uuid(), 'route_hajin')",
+      "INSERT INTO game.user_unlocks VALUES (gen_random_uuid(), 'route_test')",
       "UPDATE game.users SET status = 'active'",
       "UPDATE game.policies SET value = 0",
       "UPDATE catalog.unlockables SET price_gems = 1",
@@ -182,7 +203,7 @@ test("API 역할은 재화를 직접 고칠 수 없고 함수로만 바꾼다", 
     ];
     for (const sql of denied) await assert.rejects(db.query(sql), /permission denied/, sql);
     await buy(user, "t6");
-    assert.equal(await one("SELECT game.buy_unlock($1,'choice_umbrella',20)", [user]), true);
+    assert.equal(await one("SELECT game.buy_unlock($1,'choice_test',20)", [user]), true);
     await db.query("UPDATE game.purchases SET store_finished_at = now() WHERE store_txn_id='t6'");
   } finally {
     await db.query("RESET ROLE");

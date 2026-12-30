@@ -1,14 +1,10 @@
 import { loadContentOrExit } from "../content/load.ts";
-import { validate } from "../content/validate.ts";
 
-const release = process.argv.includes("--release");
-const { errors, releaseBlockers, progress } = validate(loadContentOrExit());
-
-console.log(`대본 ${progress.written}/${progress.expected}개 작성, 그중 완성 ${progress.final}개`);
-if (errors.length) console.error(`\n오류 ${errors.length}건\n${errors.map((e) => `  - ${e}`).join("\n")}`);
-if (releaseBlockers.length) {
-  console.log(`\n출시 전 해결할 것 ${releaseBlockers.length}건\n${releaseBlockers.map((e) => `  - ${e}`).join("\n")}`);
-}
-const failed = errors.length > 0 || (release && releaseBlockers.length > 0);
-console.log(failed ? "\n실패" : release ? "\n출시 가능" : "\n통과");
-process.exitCode = failed ? 1 : 0;
+const { characters, stories, endings, pictures } = loadContentOrExit();
+stories.forEach((story, r) => {
+  const lines = Object.values(story.eps).flat();
+  const recalled = [...lines, ...story.ten, ...story.after, ...story.ends.flat()].filter((z) => z.if).length;
+  const letters = lines.reduce((n, z) => n + z.x.length + (z.o?.join("").length ?? 0), 0);
+  console.log(`${characters[r]!.name}  3~9화 ${letters.toLocaleString()}자 · 기억되는 선택 ${lines.filter((z) => z.extra).length}개 · 지난 선택에 따라 달라지는 줄 ${recalled}개`);
+});
+console.log(`결말 ${endings.length}개, 앨범 ${pictures.length}장\n통과`);

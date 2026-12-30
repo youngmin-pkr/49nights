@@ -1,6 +1,6 @@
 {
   "name": "49nights",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,9 +12,8 @@
     "test": "node --test \"tests/*.test.ts\"",
     "test:db": "node --test \"tests/db/*.test.ts\"",
     "content:check": "node src/cli/check.ts",
-    "content:release-check": "node src/cli/check.ts --release",
-    "content:build": "node src/cli/build.ts",
-    "play": "node src/cli/play.ts",
+    "game:build": "node src/cli/build.ts",
+    "story:csv": "node src/cli/script.ts",
     "db:migrate": "node src/cli/migrate.ts",
     "db:seed": "node src/cli/seed.ts"
   },
