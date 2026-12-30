@@ -1,0 +1,4 @@
+# 스토어에 등록할 다이아 묶음. id는 구글·애플 콘솔의 상품 id와 똑같아야 한다. 가격은 초안.
+- { id: gems_100, name: 다이아 100개, paidGems: 100, bonusGems: 0, priceKrw: 2200 }
+- { id: gems_300, name: 다이아 300개, paidGems: 300, bonusGems: 20, priceKrw: 6600 }
+- { id: gems_1000, name: 다이아 1000개, paidGems: 1000, bonusGems: 100, priceKrw: 22000 }

@@ -1,0 +1,85 @@
+# 캐릭터별로 위에서부터 검사한다. 마지막은 항상 조건 없는 엔딩.
+
+- id: end_yunjae_happy
+  character: yunjae
+  type: happy
+  title: 당신의 이름으로
+  when: { affinityMin: { yunjae: 75 } }
+  cg: cg_end_yunjae
+  summary: 돌아온 주인공 앞에 편지 한 통이 도착한다. 보낸 사람은 기억을 되찾은 윤재다.
+
+- id: end_yunjae_normal
+  character: yunjae
+  type: normal
+  title: 규정 외 배달
+  when: { affinityMin: { yunjae: 45 } }
+  summary: 주인공은 돌아가고 그 밤들을 잊는다. 해마다 같은 날 보낸 이 없는 우산이 놓인다.
+
+- id: end_yunjae_bad
+  character: yunjae
+  type: bad
+  title: 업무 종료
+  summary: 윤재는 끝내 아무것도 말하지 않는다. 주인공은 빈 우체국에서 혼자 불을 끈다.
+
+- id: end_ideun_happy
+  character: ideun
+  type: happy
+  title: 두 사람 몫의 새벽
+  when: { affinityMin: { ideun: 75 } }
+  cg: cg_end_ideun
+  summary: 이든이 마지막 편지를 연다. 두 사람은 함께 새벽으로 자전거를 달린다.
+
+- id: end_ideun_normal
+  character: ideun
+  type: normal
+  title: 다음 배달
+  when: { affinityMin: { ideun: 45 } }
+  summary: 이든은 남고 주인공은 돌아간다. 가끔 창밖에서 자전거 벨이 울린다.
+
+- id: end_ideun_bad
+  character: ideun
+  type: bad
+  title: 열지 않은 편지
+  summary: 주인공도 자신의 편지를 열지 못한다. 배달원이 한 명 늘었다.
+
+- id: end_hajin_happy
+  character: hajin
+  type: happy
+  title: 명부 밖의 두 사람
+  when: { affinityMin: { hajin: 75 } }
+  cg: cg_end_hajin
+  summary: 두 사람의 이름이 모두 명부에서 사라진다. 누구의 것도 아닌 시간이 시작된다.
+
+- id: end_hajin_normal
+  character: hajin
+  type: normal
+  title: 감사 종결
+  when: { affinityMin: { hajin: 45 } }
+  summary: 하진은 이상 없음이라고 적고 돌아선다. 그가 한 유일한 거짓 보고다.
+
+- id: end_hajin_bad
+  character: hajin
+  type: bad
+  title: 정정된 이름
+  summary: 지워졌던 이름이 제자리에 돌아온다. 하진은 웃지 않는다.
+
+- id: end_doha_happy
+  character: doha
+  type: happy
+  title: 옆 병실
+  when: { affinityMin: { doha: 75 } }
+  cg: cg_end_doha
+  summary: 눈을 뜬 주인공이 링거대를 끌고 옆 병실 문을 연다. 익숙한 콧노래가 들린다.
+
+- id: end_doha_normal
+  character: doha
+  type: normal
+  title: 노래의 제목
+  when: { affinityMin: { doha: 45 } }
+  summary: 주인공만 깨어난다. 매일 옆 병실에 들러 같은 노래를 틀어 준다.
+
+- id: end_doha_bad
+  character: doha
+  type: bad
+  title: 이름 없는 편지
+  summary: 주인공은 끝내 그가 누구였는지 떠올리지 못한다.

@@ -1,0 +1,4 @@
+# 다이아로 여는 콘텐츠. 한 번 열면 회차를 다시 해도 유지된다. 가격은 초안.
+- { id: route_hajin, kind: route, name: 류하진 루트, priceGems: 300 }
+- { id: route_doha, kind: route, name: 백도하 루트, priceGems: 300 }
+- { id: choice_umbrella, kind: choice, name: 2번째 밤 · 우산을 함께 쓴다, priceGems: 20 }

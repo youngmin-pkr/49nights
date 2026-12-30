@@ -1,0 +1,53 @@
+title: 49번째 밤
+totalNights: 49
+commonNights: 14
+affinity: { min: 0, max: 100, start: 0 }
+
+# 7일씩 7주. 한 주가 하나의 챕터다.
+weeks:
+  - id: week1
+    title: 부치지 못한 편지
+    from: 1
+    to: 7
+    theme: 백야우체국에서의 첫 일주일. 일을 배우고 네 사람을 만난다
+  - id: week2
+    title: 수취인 불명
+    from: 8
+    to: 14
+    theme: 배달이 어긋나기 시작한다. 끝에서 함께 밤을 보낼 사람을 고른다
+  - id: week3
+    title: 옅어지는 이름
+    from: 15
+    to: 21
+    theme: 주인공이 생전의 기억을 하나씩 잃는다
+  - id: week4
+    title: 봉인된 서랍
+    from: 22
+    to: 28
+    theme: 그 사람이 숨겨 온 비밀의 가장자리에 닿는다
+  - id: week5
+    title: 반송
+    from: 29
+    to: 35
+    theme: 비밀이 드러나고 두 사람이 멀어진다
+  - id: week6
+    title: 새벽 네 시
+    from: 36
+    to: 42
+    theme: 다시 서로를 향해 걷는다. 대가를 알게 된다
+  - id: week7
+    title: 49번째 밤
+    from: 43
+    to: 49
+    theme: 마지막 편지의 수취인은 주인공이다
+
+# 대본에서 쓰는 모든 플래그. 여기 없는 이름을 쓰면 검사에서 걸린다.
+flags:
+  - id: took_pen
+    note: 1번째 밤에 이든이 준 만년필을 받았다
+  - id: asked_price
+    note: 1번째 밤에 윤재에게 일의 대가를 물었다
+  - id: read_letter
+    note: 2번째 밤에 남의 편지를 몰래 읽었다
+  - id: heard_humming
+    note: 2번째 밤에 분류실에서 콧노래를 들었다 (도하 복선)
